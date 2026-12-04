@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Plus, Pencil, Trash2, Download, Upload } from 'lucide-react';
+import { Plus, Pencil, Trash2, Download, Upload, Copy } from 'lucide-react';
 import { getActionMeta, getTriggerMeta } from '../constants.js';
 import { formatDate } from '../utils/format.js';
 import { exportWorkflowsJson, parseImportedWorkflows } from '../utils/storage.js';
@@ -13,7 +13,7 @@ function downloadJson(filename, text) {
   URL.revokeObjectURL(url);
 }
 
-export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, onImport, onAddExample }) {
+export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, onDuplicate, onImport, onAddExample }) {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [importMsg, setImportMsg] = useState(null); // { type: 'ok' | 'error', text }
   const fileRef = useRef(null);
@@ -107,6 +107,14 @@ export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, on
               <div className="flex gap-2">
                 <button className="btn-secondary" onClick={() => onEdit(w.id)}>
                   <Pencil size={16} aria-hidden="true" /> Edit
+                </button>
+                <button
+                  className="icon-btn !h-10 !w-10"
+                  onClick={() => onDuplicate(w.id)}
+                  aria-label={`Duplicate ${w.name}`}
+                  title="Duplicate"
+                >
+                  <Copy size={16} aria-hidden="true" />
                 </button>
                 <button
                   className="icon-btn !h-10 !w-10"

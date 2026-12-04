@@ -59,6 +59,22 @@ export const upsertWorkflow = (workflows, workflow) => {
 
 export const removeWorkflow = (workflows, id) => workflows.filter((w) => w.id !== id);
 
+// Copies a workflow: new ids, unique "(copy)" name, same trigger and actions.
+// Returns the copy (not yet saved), or null if the id is unknown.
+export function duplicateWorkflow(workflows, id) {
+  const src = workflows.find((w) => w.id === id);
+  if (!src) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    ...structuredClone(src),
+    id: uid('workflow'),
+    name: uniqueName(`${src.name} (copy)`, workflows),
+    actions: src.actions.map((a) => ({ ...structuredClone(a), id: uid('action') })),
+    createdAt: today,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 // Rule: a name is required and must be unique (case-insensitive, ignoring
 // surrounding spaces). Applies to both saving and running. Returns an
 // error message, or '' when the name is fine.

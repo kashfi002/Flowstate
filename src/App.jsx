@@ -7,7 +7,7 @@ import ExecutionHistory from './components/ExecutionHistory.jsx';
 import TaskList from './components/TaskList.jsx';
 import TemplateGallery from './components/TemplateGallery.jsx';
 import {
-  loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow, createExampleWorkflow,
+  loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, duplicateWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
 import { createWorkflowFromTemplate } from './utils/templates.js';
 import { loadTasks, saveTasks, tasksFromResult, addTasks, toggleTask, removeTask, clearCompletedTasks } from './utils/taskStorage.js';
@@ -65,6 +65,11 @@ export default function App() {
     setView('builder');
   };
 
+  const handleDuplicate = (id) => {
+    const copy = duplicateWorkflow(workflows, id);
+    if (copy) persist(upsertWorkflow(workflows, copy));
+  };
+
   const importWorkflows = (imported) => {
     let next = workflows;
     imported.forEach((w) => { next = upsertWorkflow(next, w); });
@@ -108,6 +113,7 @@ export default function App() {
             onCreate={openNew}
             onEdit={openEdit}
             onDelete={(id) => persist(removeWorkflow(workflows, id))}
+            onDuplicate={handleDuplicate}
             onImport={importWorkflows}
             onAddExample={addExample}
           />
