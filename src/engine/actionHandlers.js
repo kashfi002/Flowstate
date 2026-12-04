@@ -1,19 +1,66 @@
-// STUB - Developer B replaces this file.
-// Each handler receives the current data ({title, description, ...})
-// and the action config, and returns the new data. Throw Error to fail.
+// =============================================================
+// PART B - Action handlers (SRS 3.9)
+// Each handler receives the CURRENT data ({ title, description, ... })
+// plus the step's config, and returns the NEW data object.
+// Throw an Error with a readable message to fail the step.
+// Handlers never mutate their input and always preserve the description.
+// =============================================================
+
+function requireTitle(data, actionLabel) {
+  if (typeof data?.title !== 'string') {
+    throw new Error(`${actionLabel} needs a text title, but the current title is missing.`);
+  }
+}
+
+function requireText(config, key, actionLabel, fieldLabel) {
+  const value = config?.[key];
+  if (typeof value !== 'string' || value === '') {
+    throw new Error(`${actionLabel} needs ${fieldLabel}. Enter the text to add in this step.`);
+  }
+  if (value.trim() === '') {
+    throw new Error(`${actionLabel} ${fieldLabel} contains only spaces. Enter some visible text.`);
+  }
+  return value;
+}
+
 export const actionHandlers = {
-  uppercase: (data) => ({ ...data, title: data.title.toUpperCase() }),
-  lowercase: (data) => ({ ...data, title: data.title.toLowerCase() }),
+  uppercase: (data) => {
+    requireTitle(data, 'Uppercase');
+    return { ...data, title: data.title.toUpperCase() };
+  },
+
+  lowercase: (data) => {
+    requireTitle(data, 'Lowercase');
+    return { ...data, title: data.title.toLowerCase() };
+  },
+
   addPrefix: (data, config) => {
-    if (!config?.prefix) throw new Error('Add prefix needs prefix text. Enter the text to add.');
-    return { ...data, title: `${config.prefix}${data.title}` };
+    requireTitle(data, 'Add prefix');
+    const prefix = requireText(config, 'prefix', 'Add prefix', 'prefix text');
+    return { ...data, title: `${prefix}${data.title}` };
   },
+
   addSuffix: (data, config) => {
-    if (!config?.suffix) throw new Error('Add suffix needs suffix text. Enter the text to add.');
-    return { ...data, title: `${data.title}${config.suffix}` };
+    requireTitle(data, 'Add suffix');
+    const suffix = requireText(config, 'suffix', 'Add suffix', 'suffix text');
+    return { ...data, title: `${data.title}${suffix}` };
   },
-  createTask: (data) => ({
-    ...data,
-    task: { title: data.title, description: data.description ?? '', status: 'Created' },
-  }),
+
+  createTask: (data) => {
+    requireTitle(data, 'Create task');
+    if (data.title.trim() === '') {
+      throw new Error('Create task needs a title, but the current title is empty.');
+    }
+    // Simulated locally: no backend, the task object is just part of the output.
+    return {
+      ...data,
+      task: {
+        id: `task_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        title: data.title,
+        description: data.description ?? '',
+        status: 'Created',
+        createdAt: new Date().toISOString(),
+      },
+    };
+  },
 };

@@ -43,6 +43,15 @@ export default function ExecutionResults({ result }) {
         <StatusBadge status={result.status} />
       </div>
 
+      {result.summary && logs.length > 0 && (
+        <p className="text-sm text-muted">
+          {result.summary.succeeded} of {result.summary.total} steps succeeded
+          {result.summary.failed > 0 && `, ${result.summary.failed} failed`}
+          {result.summary.notRun > 0 && `, ${result.summary.notRun} not run`}
+          {typeof result.durationMs === 'number' && ` · ${result.durationMs} ms`}
+        </p>
+      )}
+
       {errors.length > 0 && (
         <div role="alert" className="rounded-md border border-bad bg-bad-soft p-4 text-bad">
           <p className="font-semibold">This workflow didn't run. Fix the following:</p>
@@ -75,6 +84,13 @@ export default function ExecutionResults({ result }) {
             </li>
           ))}
         </ol>
+      )}
+
+      {result.status === 'failed' && result.summary?.notRun > 0 && logs.length > 0 && (
+        <p className="rounded-md border border-line bg-paper px-3 py-2 text-sm text-muted">
+          Execution stopped at the failed step. The {result.summary.notRun} later{' '}
+          {result.summary.notRun === 1 ? 'step was' : 'steps were'} not run.
+        </p>
       )}
 
       {result.status === 'success' && result.finalOutput && (

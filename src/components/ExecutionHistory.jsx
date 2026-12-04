@@ -8,6 +8,8 @@ import ExecutionResults, { StatusBadge } from './ExecutionResults.jsx';
 export default function ExecutionHistory({ history, onClear }) {
   const [openId, setOpenId] = useState(null);
   const [confirming, setConfirming] = useState(false);
+  const [filter, setFilter] = useState('all'); // all | success | failed
+  const shown = filter === 'all' ? history : history.filter((h) => h.status === filter);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -32,14 +34,31 @@ export default function ExecutionHistory({ history, onClear }) {
           ))}
       </div>
 
+      {history.length > 0 && (
+        <div className="mb-4 flex gap-2" role="group" aria-label="Filter runs by status">
+          {['all', 'success', 'failed'].map((f) => (
+            <button
+              key={f}
+              className={filter === f ? 'btn-primary !min-h-[36px] !px-3' : 'btn-secondary !min-h-[36px] !px-3'}
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'all' ? 'All' : f === 'success' ? 'Succeeded' : 'Failed'}
+            </button>
+          ))}
+        </div>
+      )}
+
       {history.length === 0 ? (
         <div className="card px-6 py-10 text-center">
           <p className="font-display text-lg font-bold">No runs yet</p>
           <p className="mt-1 text-muted">Run a workflow and its step-by-step log will be listed here.</p>
         </div>
+      ) : shown.length === 0 ? (
+        <div className="card px-6 py-8 text-center text-muted">No runs match this filter.</div>
       ) : (
         <ul className="space-y-3">
-          {history.map((h) => {
+          {shown.map((h) => {
             const open = openId === h.id;
             return (
               <li key={h.id} className="card">
@@ -61,7 +80,11 @@ export default function ExecutionHistory({ history, onClear }) {
                 </button>
                 {open && (
                   <div className="border-t border-line px-5 py-4">
-                    <ExecutionResults result={{ status: h.status, logs: h.logs, finalOutput: h.finalOutput }} />
+                    <ExecutionResults result={{
+                        status: h.status, logs: h.logs, finalOutput: h.finalOutput,
+                        summary: { total: h.successCount + h.failedCount + (h.notRunCount ?? 0), succeeded: h.successCount, failed: h.failedCount, notRun: h.notRunCount ?? 0 },
+                        durationMs: h.durationMs,
+                      }} />
                   </div>
                 )}
               </li>

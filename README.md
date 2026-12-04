@@ -31,20 +31,41 @@ Shared contract constants (storage keys, trigger ids, action type ids) live in `
 - Runs use the current draft, even if unsaved (an "Unsaved changes" badge is shown).
 - Workflow storage key: `flowstate.workflows`. Workflows are the SRS 4.1 shape plus an extra `updatedAt` (ISO timestamp) used for "recent".
 
-## STUBS for Developer B (replace these files)
-These exist only so Part 1 runs end to end. Keep the exports and shapes.
-- `src/engine/workflowEngine.js`  - `runWorkflow(workflow, input)` (sync or Promise both work)
-- `src/engine/actionHandlers.js`
-- `src/engine/validator.js`
-- `src/utils/historyStorage.js`   - `loadHistory()`, `addExecutionRecord(workflow, result)`, `clearHistory()`
+## Part 2 (Developer B: Execution Engine & Results) - DONE
+The former stubs are now the real implementation. Exports and shapes are unchanged, so Part 1 works as before.
 
-### Assumptions to confirm with Developer B
-1. **Validation failures** (missing trigger, no actions, missing note title) are returned as
-   `{ status: 'failed', errors: ['readable message', ...], logs: [], finalOutput: null }`.
-   `ExecutionResults` shows `errors` in a red alert box.
-2. **History recording**: the builder calls `addExecutionRecord(workflow, result)` after a run, but only
-   when `result.logs` is non-empty (validation-only failures are not recorded). B can move this call into the engine.
-3. **History record shape**: `{ id, workflowId, workflowName, executedAt (ISO), status, successCount, failedCount, logs, finalOutput }`
-   under key `flowstate.executionHistory`. The Dashboard counts `status === 'success'` / `'failed'` from it.
-4. `ExecutionResults.jsx` and `ExecutionHistory.jsx` are basic working versions; B may extend them.
-5. Log entries: `{ step, action, status, input, output, error? }`. Statuses shown: success, failed, running, pending.
+| Requirement | File |
+| --- | --- |
+| `runWorkflow(workflow, input)`: validate, run in order, pass data on, log every step, stop on failure | `engine/workflowEngine.js` |
+| Action handlers (uppercase, lowercase, addPrefix, addSuffix, createTask) | `engine/actionHandlers.js` |
+| Pre-run validation (name, trigger, actions, note title) | `engine/validator.js` |
+| Execution history (LocalStorage, newest first, max 200) | `utils/historyStorage.js` |
+| Step summary, "not run" note on failure | `components/ExecutionResults.jsx` |
+| History page with Succeeded / Failed filter | `components/ExecutionHistory.jsx` |
+| Automated tests (15) | `tests/engine.test.mjs` |
+
+### Result contract (SRS 4.3, plus additive fields)
+```js
+{
+  status: 'success' | 'failed',
+  logs: [{ step, action, status, input, output, error? }],  // one entry per ATTEMPTED step
+  finalOutput,            // last good data (also on failure)
+  errors: [],             // pre-run validation problems; logs is empty when set
+  summary: { total, succeeded, failed, notRun },
+  durationMs
+}
+```
+
+### Error handling
+- Pre-run (blocks execution, no logs): empty name, missing/unavailable trigger, no actions, missing note title.
+- Per step (step marked Failed, later steps do not run): unsupported action type, invalid config (empty or spaces-only prefix/suffix), runtime error.
+
+### Notes
+- Task creation is simulated locally: the task object appears in the step output, nothing is sent anywhere.
+- History is recorded by the builder (`onRunComplete`) only when at least one step ran; validation-only failures are not recorded.
+- History record: `{ id, workflowId, workflowName, executedAt, status, successCount, failedCount, notRunCount, durationMs, logs, finalOutput }`.
+
+## Run the tests
+```bash
+npm test
+```
