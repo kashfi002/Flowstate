@@ -5,7 +5,7 @@ import WorkflowList from './components/WorkflowList.jsx';
 import WorkflowBuilder from './components/WorkflowBuilder.jsx';
 import ExecutionHistory from './components/ExecutionHistory.jsx';
 import {
-  loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow,
+  loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
 import { loadHistory, addExecutionRecord, clearHistory } from './utils/historyStorage.js';
 
@@ -27,6 +27,19 @@ export default function App() {
     if (!wf) return;
     setDraft(structuredClone(wf));
     setView('builder');
+  };
+
+  const addExample = () => {
+    const wf = createExampleWorkflow(workflows);
+    persist(upsertWorkflow(workflows, wf));
+    setDraft(structuredClone(wf));
+    setView('builder');
+  };
+
+  const importWorkflows = (imported) => {
+    let next = workflows;
+    imported.forEach((w) => { next = upsertWorkflow(next, w); });
+    persist(next);
   };
 
   const handleNavigate = (id) => {
@@ -55,6 +68,7 @@ export default function App() {
             onCreate={openNew}
             onEdit={openEdit}
             onViewAll={() => setView('workflows')}
+            onAddExample={addExample}
           />
         )}
 
@@ -64,6 +78,8 @@ export default function App() {
             onCreate={openNew}
             onEdit={openEdit}
             onDelete={(id) => persist(removeWorkflow(workflows, id))}
+            onImport={importWorkflows}
+            onAddExample={addExample}
           />
         )}
 

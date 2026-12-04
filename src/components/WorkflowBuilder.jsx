@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { ArrowLeft, Save, Play, Plus, Zap, Check, Loader2 } from 'lucide-react';
-import { ACTION_TYPES, TRIGGERS } from '../constants.js';
+import { ACTION_TYPES, TRIGGERS, SAMPLE_RECORDS } from '../constants.js';
 import { createAction, validateWorkflowName } from '../utils/storage.js';
 import { runWorkflow } from '../engine/workflowEngine.js';
 import ActionEditor from './ActionEditor.jsx';
 import SampleInput from './SampleInput.jsx';
 import ExecutionResults from './ExecutionResults.jsx';
 
-const signature = (w) => JSON.stringify({ n: w.name, t: w.trigger, a: w.actions });
+const signature = (w) =>
+  JSON.stringify({ n: w.name, d: w.description || '', e: w.enabled !== false, t: w.trigger, a: w.actions });
 
 export default function WorkflowBuilder({ initial, workflows, onSave, onRunComplete, onBack }) {
   const [draft, setDraft] = useState(initial);
@@ -120,6 +121,27 @@ export default function WorkflowBuilder({ initial, workflows, onSave, onRunCompl
               onBlur={() => draft.name && checkName()}
             />
             {nameError && <p id="wf-name-error" role="alert" className="mt-1 text-sm text-bad">{nameError}</p>}
+
+            <label htmlFor="wf-desc" className="mb-1 mt-4 block text-sm font-semibold">Description</label>
+            <textarea
+              id="wf-desc"
+              rows={2}
+              className="field resize-y"
+              value={draft.description ?? ''}
+              placeholder="What does this workflow do?"
+              onChange={(e) => update({ description: e.target.value })}
+            />
+
+            <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-flow"
+                checked={draft.enabled !== false}
+                onChange={(e) => update({ enabled: e.target.checked })}
+              />
+              Enabled
+              <span className="font-normal text-muted">(disabled workflows can't be run)</span>
+            </label>
           </div>
 
           <ol className="relative">
@@ -212,10 +234,29 @@ export default function WorkflowBuilder({ initial, workflows, onSave, onRunCompl
           <section className="card p-5" aria-labelledby="try-heading">
             <h2 id="try-heading" className="text-xl font-bold">Try it with sample input</h2>
             <p className="mb-4 mt-1 text-sm text-muted">
-              {triggerMeta?.id === 'manual'
-                ? 'The manual trigger starts when you press Run workflow.'
-                : 'Select a trigger to run this workflow.'}
+              {triggerMeta?.id === 'manual' && 'The manual trigger starts when you press Run workflow.'}
+              {triggerMeta?.id === 'newRecord' && 'Pick a sample record to simulate a new record arriving, then press Run workflow.'}
+              {!['manual', 'newRecord'].includes(triggerMeta?.id) && 'Select a trigger to run this workflow.'}
             </p>
+            {draft.trigger === 'newRecord' && (
+              <div className="mb-4">
+                <label htmlFor="sample-record" className="mb-1 block text-sm font-semibold">New sample record</label>
+                <select
+                  id="sample-record"
+                  className="field"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const rec = SAMPLE_RECORDS.find((r) => r.id === e.target.value);
+                    if (rec) setSample({ title: rec.title, description: rec.description });
+                  }}
+                >
+                  <option value="">Choose a record to fill the fields below</option>
+                  {SAMPLE_RECORDS.map((r) => (
+                    <option key={r.id} value={r.id}>{r.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <SampleInput value={sample} onChange={setSample} />
             <button className="btn-primary mt-5 w-full sm:w-auto" onClick={handleRun} disabled={running}>
               {running ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}

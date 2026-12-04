@@ -11,7 +11,7 @@ function Stat({ label, value, tone }) {
   );
 }
 
-export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll }) {
+export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll, onAddExample }) {
   const succeeded = history.filter((h) => h.status === 'success').length;
   const failed = history.filter((h) => h.status === 'failed').length;
   const recent = [...workflows]
@@ -55,6 +55,9 @@ export default function Dashboard({ workflows, history, onCreate, onEdit, onView
             <button className="btn-primary mt-5" onClick={onCreate}>
               <Plus size={18} aria-hidden="true" /> Create your first workflow
             </button>
+            <button className="btn-secondary ml-2 mt-5" onClick={onAddExample}>
+              Add example workflow
+            </button>
           </div>
         ) : (
           <ul className="card divide-y divide-line">
@@ -66,6 +69,7 @@ export default function Dashboard({ workflows, history, onCreate, onEdit, onView
                 >
                   <span>
                     <span className="block font-semibold">{w.name}</span>
+                    {w.description && <span className="block text-sm">{w.description}</span>}
                     <span className="block text-sm text-muted">
                       {w.actions.length} {w.actions.length === 1 ? 'action' : 'actions'} · updated{' '}
                       {formatDate(w.updatedAt || w.createdAt)}

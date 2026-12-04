@@ -80,7 +80,8 @@ export default function ExecutionHistory({ history, onClear }) {
                 </button>
                 {open && (
                   <div className="border-t border-line px-5 py-4">
-                    <ExecutionResults result={{
+                    <ExecutionResults showInput result={{
+                        input: h.input,
                         status: h.status, logs: h.logs, finalOutput: h.finalOutput,
                         summary: { total: h.successCount + h.failedCount + (h.notRunCount ?? 0), succeeded: h.successCount, failed: h.failedCount, notRun: h.notRunCount ?? 0 },
                         durationMs: h.durationMs,

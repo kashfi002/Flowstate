@@ -16,6 +16,12 @@ export const TRIGGERS = [
     available: true,
   },
   {
+    id: 'newRecord',
+    label: 'New sample record',
+    description: 'Starts when a new record arrives. Pick a sample record to simulate it.',
+    available: true,
+  },
+  {
     id: 'scheduled',
     label: 'Scheduled trigger',
     description: 'Starts at a time you choose.',
@@ -57,11 +63,24 @@ export const ACTION_TYPES = [
     fields: [{ key: 'suffix', label: 'Suffix text', placeholder: ' (draft)' }],
   },
   {
+    type: 'showNotification',
+    label: 'Show notification',
+    description: 'Shows a message. Use {title} or {description} to insert note text.',
+    fields: [{ key: 'message', label: 'Notification message', placeholder: 'New note: {title}' }],
+  },
+  {
     type: 'createTask',
     label: 'Create task',
     description: 'Creates a task from the title and description.',
     fields: [],
   },
+];
+
+// Built-in demo records for the "New sample record" trigger.
+export const SAMPLE_RECORDS = [
+  { id: 'rec1', label: 'Project report note', title: 'Complete project report', description: 'Finish the report before Sunday' },
+  { id: 'rec2', label: 'Grocery reminder', title: 'buy milk and eggs', description: 'Pick up on the way home' },
+  { id: 'rec3', label: 'Meeting follow-up', title: 'Follow up with design team', description: 'Send the revised mockups by Friday' },
 ];
 
 export const getActionMeta = (type) => ACTION_TYPES.find((a) => a.type === type);

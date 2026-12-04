@@ -127,3 +127,64 @@ test('history survives corrupted storage', () => {
   store.set('flowstate.executionHistory', '{not json');
   assert.deepEqual(loadHistory(), []);
 });
+
+// ---------- Additions for the hackathon brief ----------
+const { parseImportedWorkflows, createExampleWorkflow, exportWorkflowsJson } = await import('../src/utils/storage.js');
+
+test('new sample record trigger is supported', () => {
+  const r = runWorkflow(wf([a('uppercase')], { trigger: 'newRecord' }), input);
+  assert.equal(r.status, 'success');
+});
+
+test('showNotification inserts {title} and {description}', () => {
+  const r = runWorkflow(wf([a('uppercase'), a('showNotification', { message: 'New: {title} - {description}' })]), input);
+  assert.equal(r.status, 'success');
+  assert.equal(r.finalOutput.notification.message, 'New: COMPLETE PROJECT REPORT - Finish before Sunday');
+});
+
+test('showNotification with empty message fails the step', () => {
+  const r = runWorkflow(wf([a('showNotification', { message: '' })]), input);
+  assert.equal(r.status, 'failed');
+  assert.match(r.logs[0].error, /a message/i);
+});
+
+test('disabled workflow is blocked, missing enabled flag means enabled', () => {
+  const blocked = runWorkflow(wf([a('uppercase')], { enabled: false }), input);
+  assert.match(blocked.errors.join(' '), /disabled/i);
+  assert.equal(runWorkflow(wf([a('uppercase')]), input).status, 'success');
+});
+
+test('run result and history keep the sample input', () => {
+  const r = runWorkflow(wf([a('uppercase')]), input);
+  assert.deepEqual(r.input, { title: 'Complete project report', description: 'Finish before Sunday' });
+  clearHistory();
+  addExecutionRecord(wf([]), r);
+  assert.deepEqual(loadHistory()[0].input, r.input);
+});
+
+test('example workflow is the three-step demo and runs', () => {
+  const ex = createExampleWorkflow([{ name: 'Note to Task' }]);
+  assert.equal(ex.name, 'Note to Task (2)');
+  assert.equal(ex.actions.length, 3);
+  assert.equal(runWorkflow(ex, input).status, 'success');
+});
+
+test('import: round trip, unique names, new ids', () => {
+  const orig = createExampleWorkflow([]);
+  const out = parseImportedWorkflows(exportWorkflowsJson([orig]), [orig]);
+  assert.equal(out.workflows.length, 1);
+  assert.equal(out.workflows[0].name, 'Note to Task (2)');
+  assert.notEqual(out.workflows[0].id, orig.id);
+  assert.equal(out.workflows[0].actions.length, 3);
+});
+
+test('import: rejects bad JSON and bad items, drops non-text config and unknown fields', () => {
+  assert.match(parseImportedWorkflows('{nope', []).error, /not valid JSON/);
+  assert.match(parseImportedWorkflows('{"foo":1}', []).error, /name and an actions list/);
+  const out = parseImportedWorkflows(JSON.stringify({
+    name: 'X', evil: '<script>', actions: [{ type: 'addPrefix', config: { prefix: 'a', n: 5, o: {} } }, 'junk'],
+  }), []);
+  assert.deepEqual(out.workflows[0].actions[0].config, { prefix: 'a' });
+  assert.equal(out.workflows[0].actions.length, 1);
+  assert.equal(out.workflows[0].evil, undefined);
+});

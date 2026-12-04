@@ -1,6 +1,6 @@
 // Renders the result object defined in SRS 4.3.
 // Developer B may extend this component; the props stay the same.
-import { CheckCircle2, XCircle, Clock, Loader2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Loader2, Bell } from 'lucide-react';
 import { getActionMeta } from '../constants.js';
 
 const STATUS = {
@@ -31,7 +31,7 @@ function DataBlock({ label, data }) {
   );
 }
 
-export default function ExecutionResults({ result }) {
+export default function ExecutionResults({ result, showInput = false }) {
   if (!result) return null;
   const errors = result.errors ?? [];
   const logs = result.logs ?? [];
@@ -50,6 +50,12 @@ export default function ExecutionResults({ result }) {
           {result.summary.notRun > 0 && `, ${result.summary.notRun} not run`}
           {typeof result.durationMs === 'number' && ` · ${result.durationMs} ms`}
         </p>
+      )}
+
+      {showInput && result.input && (
+        <div className="card p-4">
+          <DataBlock label="Sample input" data={result.input} />
+        </div>
       )}
 
       {errors.length > 0 && (
@@ -75,6 +81,12 @@ export default function ExecutionResults({ result }) {
               {log.error && (
                 <p role="alert" className="mt-2 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">
                   {log.error}
+                </p>
+              )}
+              {log.status === 'success' && log.output?.notification && (
+                <p className="mt-2 flex items-start gap-2 rounded-md bg-flow-soft px-3 py-2 text-sm text-flow-dark">
+                  <Bell size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span><span className="font-semibold">Notification: </span>{log.output.notification.message}</span>
                 </p>
               )}
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">

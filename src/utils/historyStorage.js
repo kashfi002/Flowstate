@@ -2,7 +2,7 @@
 // PART B - Execution history storage (SRS 3.12)
 // Exports used by the UI: loadHistory(), addExecutionRecord(), clearHistory()
 // Record: { id, workflowId, workflowName, executedAt (ISO), status,
-//           successCount, failedCount, notRunCount, durationMs, logs, finalOutput }
+//           successCount, failedCount, notRunCount, durationMs, input, logs, finalOutput }
 // Stored newest-first under STORAGE_KEYS.history, capped at MAX_RECORDS.
 // =============================================================
 import { STORAGE_KEYS } from '../constants.js';
@@ -34,6 +34,7 @@ export function addExecutionRecord(workflow, result) {
     failedCount: logs.filter((l) => l.status === 'failed').length,
     notRunCount: result?.summary?.notRun ?? 0,
     durationMs: result?.durationMs ?? 0,
+    input: result?.input ?? null,
     logs,
     finalOutput: result?.finalOutput ?? null,
   };

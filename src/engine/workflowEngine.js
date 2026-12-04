@@ -40,6 +40,7 @@ export function runWorkflow(workflow, input) {
     return {
       status: 'failed',
       errors,
+      input: { title: input?.title ?? '', description: input?.description ?? '' },
       logs: [],
       finalOutput: null,
       summary: { total: workflow?.actions?.length ?? 0, succeeded: 0, failed: 0, notRun: workflow?.actions?.length ?? 0 },
@@ -90,6 +91,7 @@ export function runWorkflow(workflow, input) {
   return {
     status,
     errors: [],
+    input: { title: input.title.trim(), description: input.description ?? '' },
     logs,
     // On failure the last good data is returned so the user can see how far it got.
     finalOutput: snapshot(data),

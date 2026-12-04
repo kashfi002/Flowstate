@@ -15,6 +15,10 @@ export function validateWorkflow(workflow, input) {
     return ['No workflow was provided to run.'];
   }
 
+  if (workflow.enabled === false) {
+    errors.push('This workflow is disabled. Turn on "Enabled" in the builder before running.');
+  }
+
   if (typeof workflow.name !== 'string' || !workflow.name.trim()) {
     errors.push('Workflow name is required. Enter a name before running.');
   }

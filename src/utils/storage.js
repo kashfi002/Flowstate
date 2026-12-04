@@ -14,7 +14,9 @@ export const createAction = (type = 'uppercase') => ({
 export const createEmptyWorkflow = () => ({
   id: uid('workflow'),
   name: '',
+  description: '',
   trigger: 'manual',
+  enabled: true,
   actions: [],
   createdAt: new Date().toISOString().slice(0, 10),
   updatedAt: new Date().toISOString(),
@@ -68,4 +70,85 @@ export function validateWorkflowName(name, workflows, currentId) {
   );
   if (clash) return `A workflow named "${trimmed}" already exists. Choose a different name.`;
   return '';
+}
+
+// ---------- Example workflow (for demos) ----------
+const uniqueName = (base, existing) => {
+  const taken = new Set(existing.map((w) => w.name.trim().toLowerCase()));
+  let name = base;
+  let n = 2;
+  while (taken.has(name.toLowerCase())) name = `${base} (${n++})`;
+  return name;
+};
+
+export function createExampleWorkflow(existing) {
+  const wf = createEmptyWorkflow();
+  return {
+    ...wf,
+    name: uniqueName('Note to Task', existing),
+    description: 'Formats a note title, then creates a task from it.',
+    actions: [
+      { ...createAction('uppercase') },
+      { ...createAction('addPrefix'), config: { prefix: '[IMPORTANT] ' } },
+      { ...createAction('createTask') },
+    ],
+  };
+}
+
+// ---------- JSON export / import ----------
+export const exportWorkflowsJson = (workflows) =>
+  JSON.stringify({ app: 'FlowState', version: 1, workflows }, null, 2);
+
+// Safe import: data only, never executed. Only known fields are copied,
+// ids are regenerated, names are made unique, and config values must be text.
+// Unknown action types are kept so the engine can report them clearly.
+export function parseImportedWorkflows(text, existing) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { workflows: [], skipped: [], error: 'That file is not valid JSON.' };
+  }
+  const list = Array.isArray(data) ? data : Array.isArray(data?.workflows) ? data.workflows : [data];
+  const taken = new Set(existing.map((w) => w.name.trim().toLowerCase()));
+  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date().toISOString();
+  const workflows = [];
+  const skipped = [];
+
+  list.forEach((raw, i) => {
+    if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !raw.name.trim() || !Array.isArray(raw.actions)) {
+      skipped.push(`Item ${i + 1} was skipped: it needs a name and an actions list.`);
+      return;
+    }
+    const base = raw.name.trim();
+    let name = base;
+    let n = 2;
+    while (taken.has(name.toLowerCase())) name = `${base} (${n++})`;
+    taken.add(name.toLowerCase());
+    workflows.push({
+      id: uid('workflow'),
+      name,
+      description: typeof raw.description === 'string' ? raw.description : '',
+      trigger: typeof raw.trigger === 'string' ? raw.trigger : 'manual',
+      enabled: raw.enabled !== false,
+      actions: raw.actions
+        .filter((a) => a && typeof a === 'object' && typeof a.type === 'string')
+        .map((a) => ({
+          id: uid('action'),
+          type: a.type,
+          config:
+            a.config && typeof a.config === 'object' && !Array.isArray(a.config)
+              ? Object.fromEntries(Object.entries(a.config).filter(([, v]) => typeof v === 'string'))
+              : {},
+        })),
+      createdAt: today,
+      updatedAt: now,
+    });
+  });
+
+  if (!workflows.length) {
+    return { workflows, skipped, error: skipped[0] ?? 'No workflows were found in that file.' };
+  }
+  return { workflows, skipped };
 }

@@ -46,6 +46,16 @@ export const actionHandlers = {
     return { ...data, title: `${data.title}${suffix}` };
   },
 
+  // Simulated locally: no real notification is sent, it is part of the output.
+  showNotification: (data, config) => {
+    requireTitle(data, 'Show notification');
+    const template = requireText(config, 'message', 'Show notification', 'a message');
+    const message = template
+      .replace(/\{title\}/g, () => data.title)
+      .replace(/\{description\}/g, () => data.description ?? '');
+    return { ...data, notification: { message, shownAt: new Date().toISOString() } };
+  },
+
   createTask: (data) => {
     requireTitle(data, 'Create task');
     if (data.title.trim() === '') {
