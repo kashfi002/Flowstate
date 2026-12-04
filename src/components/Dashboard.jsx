@@ -1,4 +1,4 @@
-import { Plus, ChevronRight } from 'lucide-react';
+import { Plus, ChevronRight, LayoutTemplate } from 'lucide-react';
 import { formatDate } from '../utils/format.js';
 
 function Stat({ label, value, tone }) {
@@ -11,7 +11,7 @@ function Stat({ label, value, tone }) {
   );
 }
 
-export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll, onAddExample }) {
+export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll, onAddExample, onTemplates }) {
   const succeeded = history.filter((h) => h.status === 'success').length;
   const failed = history.filter((h) => h.status === 'failed').length;
   const recent = [...workflows]
@@ -25,9 +25,14 @@ export default function Dashboard({ workflows, history, onCreate, onEdit, onView
           <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="mt-1 text-muted">Build a process once, then run it whenever you need it.</p>
         </div>
-        <button className="btn-primary" onClick={onCreate}>
-          <Plus size={18} aria-hidden="true" /> Create new workflow
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-secondary" onClick={onTemplates}>
+            <LayoutTemplate size={16} aria-hidden="true" /> Start from a template
+          </button>
+          <button className="btn-primary" onClick={onCreate}>
+            <Plus size={18} aria-hidden="true" /> Create new workflow
+          </button>
+        </div>
       </div>
 
       <section aria-label="Totals" className="card mb-8 flex flex-col divide-y divide-line sm:flex-row sm:divide-x sm:divide-y-0">

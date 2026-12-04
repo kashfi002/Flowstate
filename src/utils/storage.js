@@ -73,7 +73,7 @@ export function validateWorkflowName(name, workflows, currentId) {
 }
 
 // ---------- Example workflow (for demos) ----------
-const uniqueName = (base, existing) => {
+export const uniqueName = (base, existing) => {
   const taken = new Set(existing.map((w) => w.name.trim().toLowerCase()));
   let name = base;
   let n = 2;

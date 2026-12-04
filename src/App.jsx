@@ -5,9 +5,11 @@ import WorkflowList from './components/WorkflowList.jsx';
 import WorkflowBuilder from './components/WorkflowBuilder.jsx';
 import ExecutionHistory from './components/ExecutionHistory.jsx';
 import TaskList from './components/TaskList.jsx';
+import TemplateGallery from './components/TemplateGallery.jsx';
 import {
   loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
+import { createWorkflowFromTemplate } from './utils/templates.js';
 import { loadTasks, saveTasks, tasksFromResult, addTasks, toggleTask, removeTask, clearCompletedTasks } from './utils/taskStorage.js';
 import { loadHistory, addExecutionRecord, clearHistory } from './utils/historyStorage.js';
 
@@ -15,8 +17,9 @@ export default function App() {
   const [workflows, setWorkflows] = useState(loadWorkflows);
   const [history, setHistory] = useState(loadHistory);
   const [tasks, setTasks] = useState(loadTasks);
-  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks
+  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks | templates
   const [draft, setDraft] = useState(null); // workflow handed to the builder
+  const [draftSample, setDraftSample] = useState(null); // optional sample input for the builder (from a template)
   const [storageFailed, setStorageFailed] = useState(false);
 
   const persistTasks = (next) => {
@@ -36,11 +39,12 @@ export default function App() {
     setStorageFailed(!saveWorkflows(next));
   };
 
-  const openNew = () => { setDraft(createEmptyWorkflow()); setView('builder'); };
+  const openNew = () => { setDraft(createEmptyWorkflow()); setDraftSample(null); setView('builder'); };
   const openEdit = (id) => {
     const wf = workflows.find((w) => w.id === id);
     if (!wf) return;
     setDraft(structuredClone(wf));
+    setDraftSample(null);
     setView('builder');
   };
 
@@ -48,6 +52,16 @@ export default function App() {
     const wf = createExampleWorkflow(workflows);
     persist(upsertWorkflow(workflows, wf));
     setDraft(structuredClone(wf));
+    setDraftSample(null);
+    setView('builder');
+  };
+
+  // One click: build the workflow from the template, save it, open it with sample input ready.
+  const useTemplate = (template) => {
+    const wf = createWorkflowFromTemplate(template, workflows);
+    persist(upsertWorkflow(workflows, wf));
+    setDraft(structuredClone(wf));
+    setDraftSample({ ...template.sample });
     setView('builder');
   };
 
@@ -84,6 +98,7 @@ export default function App() {
             onEdit={openEdit}
             onViewAll={() => setView('workflows')}
             onAddExample={addExample}
+            onTemplates={() => setView('templates')}
           />
         )}
 
@@ -102,12 +117,15 @@ export default function App() {
           <WorkflowBuilder
             key={draft.id}
             initial={draft}
+            initialSample={draftSample}
             workflows={workflows}
             onSave={(wf) => persist(upsertWorkflow(workflows, wf))}
             onRunComplete={handleRunComplete}
             onBack={() => setView('workflows')}
           />
         )}
+
+        {view === 'templates' && <TemplateGallery onUse={useTemplate} />}
 
         {view === 'tasks' && (
           <TaskList

@@ -10,10 +10,10 @@ import ExecutionResults from './ExecutionResults.jsx';
 const signature = (w) =>
   JSON.stringify({ n: w.name, d: w.description || '', e: w.enabled !== false, t: w.trigger, a: w.actions });
 
-export default function WorkflowBuilder({ initial, workflows, onSave, onRunComplete, onBack }) {
+export default function WorkflowBuilder({ initial, initialSample, workflows, onSave, onRunComplete, onBack }) {
   const [draft, setDraft] = useState(initial);
   const [nameError, setNameError] = useState('');
-  const [sample, setSample] = useState({ title: '', description: '' });
+  const [sample, setSample] = useState(initialSample ?? { title: '', description: '' });
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
   const [justSaved, setJustSaved] = useState(false);

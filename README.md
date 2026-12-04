@@ -31,6 +31,7 @@ npm run build
 | Step-by-step results and errors | `ExecutionResults.jsx`, history in `ExecutionHistory.jsx` |
 | Create and save a workflow | LocalStorage key `flowstate.workflows` |
 | Invalid configuration shown clearly | Pre-run errors and per-step failures (see below) |
+| Starter templates (one click) | **Templates** page (`TemplateGallery.jsx`, data in `src/templates.js`) |
 | Stretch: export/import JSON | **Export all**, per-workflow export, **Import JSON** on My Workflows |
 | Stretch: node canvas, conditional branches | Not built (form-based UI by design) |
 
@@ -49,9 +50,10 @@ workflow's ordered `actions` array (the order is the array order).
 ## Project layout
 ```
 src/components/  Sidebar, Dashboard, WorkflowList, WorkflowBuilder, ActionEditor,
-                 SampleInput, ExecutionResults, ExecutionHistory
+                 SampleInput, ExecutionResults, ExecutionHistory, TaskList, TemplateGallery
 src/engine/      workflowEngine.js, actionHandlers.js, validator.js
-src/utils/       storage.js (workflows, import/export), historyStorage.js, format.js
+src/utils/       storage.js (workflows, import/export), templates.js, historyStorage.js, taskStorage.js, reminder.js, format.js
+src/templates.js starter templates (plain data)
 src/constants.js shared contract: storage keys, triggers, action types, sample records
 tests/           engine.test.mjs
 ```
@@ -59,6 +61,7 @@ tests/           engine.test.mjs
 ## Simulated and unfinished features (honest list)
 - **Tasks:** *Create task* saves the task to your browser's LocalStorage after a fully successful run, and it appears on the **My Tasks** page with a done checkbox. A run that fails never saves a task.
 - **Text actions:** *Trim spaces* (also collapses repeated spaces), *Title Case* (small words like "of" stay lowercase, except first and last), *Make URL slug* (lowercase, accents removed, `-` between words) and *Add hashtags* (comma or space separated; `#` added for you, duplicates skipped). Make URL slug fails if the title has no letters or numbers; Add hashtags fails if no usable tag is given.
+- **Templates:** six one-click starters (Creator: queue a video, Student: after-lecture note, Meeting follow-up, Grocery reminder, Blog post URL slug, Social post helper). *Use template* saves a new workflow (name made unique if needed), opens it in the builder and fills in sample input so you can press Run straight away. Reminder steps in templates get a fresh future time each time you use one.
 - **Reminders:** *Set reminder* picks a future date and time (with quick picks like "Friday 9 PM"). Put it before *Create task* and the task shows that due date on My Tasks, turning red when overdue. Nothing is actually scheduled, so no alert fires at that time.
 - **Simulated:** *Show notification* only produces an object in the step output; no real notification is sent. The "New sample record" trigger uses built-in demo records; nothing listens for real records.
 - **Not implemented:** Scheduled and Form submission triggers (shown as "Coming soon"), drag-and-drop canvas, conditional branches, accounts, backend or cloud sync.
