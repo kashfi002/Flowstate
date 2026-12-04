@@ -26,7 +26,7 @@ npm run build
 | --- | --- |
 | Create a workflow with a name **and description** | Builder (`WorkflowBuilder.jsx`) |
 | Choose a trigger from a small set | **Manual trigger**, **New sample record** (built-in demo records) |
-| One or more actions: format text, create task, show notification | Uppercase, Lowercase, Add prefix, Add suffix, Show notification, Create task |
+| One or more actions: format text, create task, show notification | Uppercase, Lowercase, Add prefix, Add suffix, Trim spaces, Title Case, Make URL slug, Add hashtags, Show notification, Set reminder, Create task |
 | Run against sample input | Sample input form; sample records for the record trigger |
 | Step-by-step results and errors | `ExecutionResults.jsx`, history in `ExecutionHistory.jsx` |
 | Create and save a workflow | LocalStorage key `flowstate.workflows` |
@@ -44,7 +44,7 @@ workflow's ordered `actions` array (the order is the array order).
 
 ## Error handling
 - Before running (no logs, nothing executes): empty or duplicate name, disabled workflow, missing or unavailable trigger, no actions, missing note title.
-- Per step (step marked Failed, later steps do not run): unsupported action type, invalid config (empty or spaces-only prefix, suffix or notification message), runtime error.
+- Per step (step marked Failed, later steps do not run): unsupported action type, invalid config (empty or spaces-only prefix, suffix, hashtags or notification message; slug from a title with no letters or numbers; missing, invalid or past reminder time), runtime error.
 
 ## Project layout
 ```
@@ -57,7 +57,10 @@ tests/           engine.test.mjs
 ```
 
 ## Simulated and unfinished features (honest list)
-- **Simulated:** *Create task* and *Show notification* only produce objects in the step output. No task is stored anywhere and no real notification is sent. The "New sample record" trigger uses built-in demo records; nothing listens for real records.
+- **Tasks:** *Create task* saves the task to your browser's LocalStorage after a fully successful run, and it appears on the **My Tasks** page with a done checkbox. A run that fails never saves a task.
+- **Text actions:** *Trim spaces* (also collapses repeated spaces), *Title Case* (small words like "of" stay lowercase, except first and last), *Make URL slug* (lowercase, accents removed, `-` between words) and *Add hashtags* (comma or space separated; `#` added for you, duplicates skipped). Make URL slug fails if the title has no letters or numbers; Add hashtags fails if no usable tag is given.
+- **Reminders:** *Set reminder* picks a future date and time (with quick picks like "Friday 9 PM"). Put it before *Create task* and the task shows that due date on My Tasks, turning red when overdue. Nothing is actually scheduled, so no alert fires at that time.
+- **Simulated:** *Show notification* only produces an object in the step output; no real notification is sent. The "New sample record" trigger uses built-in demo records; nothing listens for real records.
 - **Not implemented:** Scheduled and Form submission triggers (shown as "Coming soon"), drag-and-drop canvas, conditional branches, accounts, backend or cloud sync.
 - Run history is kept per browser (max 200 runs).
 

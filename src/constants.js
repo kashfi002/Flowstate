@@ -6,6 +6,7 @@
 export const STORAGE_KEYS = {
   workflows: 'flowstate.workflows', // owned by Developer A
   history: 'flowstate.executionHistory', // owned by Developer B
+  tasks: 'flowstate.tasks', // tasks created by the Create task action
 };
 
 export const TRIGGERS = [
@@ -63,15 +64,50 @@ export const ACTION_TYPES = [
     fields: [{ key: 'suffix', label: 'Suffix text', placeholder: ' (draft)' }],
   },
   {
+    type: 'trimSpaces',
+    label: 'Trim spaces',
+    description: 'Removes spaces from both ends of the title and collapses repeated spaces into one.',
+    fields: [],
+  },
+  {
+    type: 'titleCase',
+    label: 'Title Case',
+    description: 'Capitalizes each word of the title. Small words like "of" and "the" stay lowercase.',
+    fields: [],
+  },
+  {
+    type: 'makeSlug',
+    label: 'Make URL slug',
+    description: 'Turns the title into a URL-friendly slug, like "my-new-post".',
+    fields: [],
+  },
+  {
+    type: 'addHashtags',
+    label: 'Add hashtags',
+    description: 'Adds hashtags to the end of the title.',
+    fields: [{
+      key: 'tags',
+      label: 'Hashtags',
+      placeholder: 'work, urgent',
+      hint: 'Separate tags with commas or spaces. The # is added for you.',
+    }],
+  },
+  {
     type: 'showNotification',
     label: 'Show notification',
     description: 'Shows a message. Use {title} or {description} to insert note text.',
     fields: [{ key: 'message', label: 'Notification message', placeholder: 'New note: {title}' }],
   },
   {
+    type: 'setReminder',
+    label: 'Set reminder',
+    description: 'Sets a due date and time. Put it before Create task so the task gets the due date.',
+    fields: [{ key: 'remindAt', label: 'Remind me at', input: 'datetime-local', presets: true }],
+  },
+  {
     type: 'createTask',
     label: 'Create task',
-    description: 'Creates a task from the title and description.',
+    description: 'Creates a task from the title and description and saves it to My Tasks.',
     fields: [],
   },
 ];

@@ -1,6 +1,7 @@
 // Renders the result object defined in SRS 4.3.
 // Developer B may extend this component; the props stay the same.
-import { CheckCircle2, XCircle, Clock, Loader2, Bell } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Loader2, Bell, CalendarClock } from 'lucide-react';
+import { formatDateTime } from '../utils/format.js';
 import { getActionMeta } from '../constants.js';
 
 const STATUS = {
@@ -87,6 +88,12 @@ export default function ExecutionResults({ result, showInput = false }) {
                 <p className="mt-2 flex items-start gap-2 rounded-md bg-flow-soft px-3 py-2 text-sm text-flow-dark">
                   <Bell size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span><span className="font-semibold">Notification: </span>{log.output.notification.message}</span>
+                </p>
+              )}
+              {log.status === 'success' && log.action === 'setReminder' && log.output?.reminder?.dueAt && (
+                <p className="mt-2 flex items-start gap-2 rounded-md bg-flow-soft px-3 py-2 text-sm text-flow-dark">
+                  <CalendarClock size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span><span className="font-semibold">Reminder set for: </span>{formatDateTime(log.output.reminder.dueAt)}</span>
                 </p>
               )}
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">

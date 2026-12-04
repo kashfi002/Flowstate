@@ -1,9 +1,10 @@
-import { LayoutDashboard, Workflow, PlusCircle, History, Zap } from 'lucide-react';
+import { LayoutDashboard, Workflow, PlusCircle, History, ListChecks, Zap } from 'lucide-react';
 
 const ITEMS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Dashboard', icon: LayoutDashboard },
   { id: 'workflows', label: 'My Workflows', short: 'Workflows', icon: Workflow },
   { id: 'create', label: 'Create Workflow', short: 'Create', icon: PlusCircle },
+  { id: 'tasks', label: 'My Tasks', short: 'Tasks', icon: ListChecks },
   { id: 'history', label: 'Execution History', short: 'History', icon: History },
 ];
 

@@ -4,17 +4,32 @@ import Dashboard from './components/Dashboard.jsx';
 import WorkflowList from './components/WorkflowList.jsx';
 import WorkflowBuilder from './components/WorkflowBuilder.jsx';
 import ExecutionHistory from './components/ExecutionHistory.jsx';
+import TaskList from './components/TaskList.jsx';
 import {
   loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
+import { loadTasks, saveTasks, tasksFromResult, addTasks, toggleTask, removeTask, clearCompletedTasks } from './utils/taskStorage.js';
 import { loadHistory, addExecutionRecord, clearHistory } from './utils/historyStorage.js';
 
 export default function App() {
   const [workflows, setWorkflows] = useState(loadWorkflows);
   const [history, setHistory] = useState(loadHistory);
-  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history
+  const [tasks, setTasks] = useState(loadTasks);
+  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks
   const [draft, setDraft] = useState(null); // workflow handed to the builder
   const [storageFailed, setStorageFailed] = useState(false);
+
+  const persistTasks = (next) => {
+    setTasks(next);
+    if (!saveTasks(next)) setStorageFailed(true);
+  };
+
+  // A finished run adds the tasks its Create task steps produced.
+  const handleRunComplete = (wf, result) => {
+    setHistory(addExecutionRecord(wf, result));
+    const created = tasksFromResult(wf, result);
+    if (created.length) persistTasks(addTasks(tasks, created));
+  };
 
   const persist = (next) => {
     setWorkflows(next);
@@ -89,8 +104,17 @@ export default function App() {
             initial={draft}
             workflows={workflows}
             onSave={(wf) => persist(upsertWorkflow(workflows, wf))}
-            onRunComplete={(wf, result) => setHistory(addExecutionRecord(wf, result))}
+            onRunComplete={handleRunComplete}
             onBack={() => setView('workflows')}
+          />
+        )}
+
+        {view === 'tasks' && (
+          <TaskList
+            tasks={tasks}
+            onToggle={(id) => persistTasks(toggleTask(tasks, id))}
+            onDelete={(id) => persistTasks(removeTask(tasks, id))}
+            onClearDone={() => persistTasks(clearCompletedTasks(tasks))}
           />
         )}
 

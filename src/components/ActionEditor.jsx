@@ -1,5 +1,6 @@
 import { ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
 import { ACTION_TYPES, getActionMeta } from '../constants.js';
+import { reminderPresets } from '../utils/reminder.js';
 
 export default function ActionEditor({ action, index, total, onChange, onMove, onRemove }) {
   const meta = getActionMeta(action.type);
@@ -51,14 +52,43 @@ export default function ActionEditor({ action, index, total, onChange, onMove, o
           <label className="mb-1 block text-sm font-semibold" htmlFor={`${action.id}-${f.key}`}>
             {f.label}
           </label>
-          <input
-            id={`${action.id}-${f.key}`}
-            className="field font-mono"
-            value={action.config?.[f.key] ?? ''}
-            placeholder={f.placeholder}
-            onChange={(e) => changeConfig(f.key, e.target.value)}
-          />
-          <p className="mt-1 text-xs text-muted">Spaces are kept exactly as typed.</p>
+          {f.input === 'datetime-local' ? (
+            <>
+              <input
+                id={`${action.id}-${f.key}`}
+                type="datetime-local"
+                className="field"
+                value={action.config?.[f.key] ?? ''}
+                onChange={(e) => changeConfig(f.key, e.target.value)}
+              />
+              {f.presets && (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Quick picks">
+                  {reminderPresets().map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      className="rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-muted hover:text-ink"
+                      onClick={() => changeConfig(f.key, p.value)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <p className="mt-1 text-xs text-muted">Must be a future time. It shows as the due date on the task.</p>
+            </>
+          ) : (
+            <>
+              <input
+                id={`${action.id}-${f.key}`}
+                className="field font-mono"
+                value={action.config?.[f.key] ?? ''}
+                placeholder={f.placeholder}
+                onChange={(e) => changeConfig(f.key, e.target.value)}
+              />
+              <p className="mt-1 text-xs text-muted">{f.hint ?? 'Spaces are kept exactly as typed.'}</p>
+            </>
+          )}
         </div>
       ))}
     </div>
