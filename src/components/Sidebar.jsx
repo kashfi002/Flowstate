@@ -1,4 +1,4 @@
-import { LayoutDashboard, Workflow, PlusCircle, LayoutTemplate, History, ListChecks, Zap, LogOut } from 'lucide-react';
+import { LayoutDashboard, Workflow, PlusCircle, LayoutTemplate, History, ListChecks, Zap, LogOut, Sparkles } from 'lucide-react';
 
 const initials = (name) =>
   (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
@@ -6,6 +6,7 @@ const initials = (name) =>
 const ITEMS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Dashboard', icon: LayoutDashboard },
   { id: 'workflows', label: 'My Workflows', short: 'Workflows', icon: Workflow },
+  { id: 'ai', label: 'AI Generator', short: 'AI', icon: Sparkles },
   { id: 'create', label: 'Create Workflow', short: 'Create', icon: PlusCircle },
   { id: 'templates', label: 'Templates', short: 'Templates', icon: LayoutTemplate },
   { id: 'tasks', label: 'My Tasks', short: 'Tasks', icon: ListChecks },

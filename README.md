@@ -21,6 +21,23 @@ npm run build
 4. Break it on purpose: clear the prefix text and run again. Step 2 fails with a readable error and step 3 does not run.
 5. Open **Execution History** to see both runs, including the sample input.
 
+## AI Workflow Generator
+Describe a workflow in plain English (**AI Generator** in the sidebar, or **Generate with AI** on the Dashboard) and
+the AI builds it: it picks the trigger, chooses and orders the actions, fills in their settings, and writes a sample
+input. You then **Save and open** it, **Edit before saving**, or **Regenerate**.
+
+Example: *"Whenever I receive an email with an invoice, save the attachment and notify me."*
+
+**Setup:** put your Gemini API key in `.env` as `GEMINI_API_KEY=...` (see `.env.example`; optional `GEMINI_MODEL`,
+default `gemini-2.5-flash`), then run `npm run dev` or `npm run preview`.
+
+**How it works**
+- The key is read only by the Vite dev/preview server (`server/aiWorkflow.js`, `POST /api/generate-workflow`) and is never bundled into the browser code.
+- The prompt is generated from `src/constants.js`, so the AI is only told about triggers and actions that exist.
+- The answer is untrusted: `src/utils/aiWorkflow.js` rebuilds it field by field. Unknown triggers/actions are dropped, config must be text, required text is checked, past reminder times are replaced, and a reminder is moved before *Create task*. The result is a normal workflow the existing engine runs.
+- **Honest limit:** FlowState has no email, file or attachment integration. A request like the invoice example is mapped to the closest built-in steps (for example the *New sample record* trigger plus *Create task* and *Show notification*), and the generator lists what it could not really do.
+- **Needs the server:** a static host that only serves `dist/` has no `/api/generate-workflow`, so the generator shows a clear error there. Deploying it publicly needs the same endpoint on a real backend or serverless function.
+
 ## Brief checklist
 | Brief requirement | Where |
 | --- | --- |
@@ -33,6 +50,7 @@ npm run build
 | Invalid configuration shown clearly | Pre-run errors and per-step failures (see below) |
 | Starter templates (one click) | **Templates** page (`TemplateGallery.jsx`, data in `src/templates.js`) |
 | Stretch: export/import JSON | **Export all**, per-workflow export, **Import JSON** on My Workflows |
+| Stretch: AI workflow generation from plain English | **AI Generator** (`AIGenerator.jsx`, `utils/aiWorkflow.js`, `server/aiWorkflow.js`) |
 | Stretch: node canvas, conditional branches | Not built (form-based UI by design) |
 
 ## Accounts (login and signup)
@@ -67,7 +85,8 @@ src/engine/      workflowEngine.js, actionHandlers.js, validator.js
 src/utils/       auth.js (accounts), storage.js (workflows, import/export), templates.js, historyStorage.js, taskStorage.js, reminder.js, format.js
 src/templates.js starter templates (plain data)
 src/constants.js shared contract: storage keys, triggers, action types, sample records
-tests/           engine, tasks, templates, auth tests
+server/          aiWorkflow.js (AI endpoint, Vite plugin)
+tests/           engine, tasks, templates, auth, ai tests
 ```
 
 ## Simulated and unfinished features (honest list)
@@ -81,7 +100,7 @@ tests/           engine, tasks, templates, auth tests
 
 ## Safety and privacy
 Execution is sandboxed to the five built-in demo actions above. The app never evaluates user-supplied code,
-makes no network requests, and uses no credentials or external integrations. Imported JSON is treated as plain data:
+makes no network requests from the browser, and the workflow actions use no credentials or external integrations. The only external call is the optional AI generator, made by the dev/preview server with the key from `.env`. Imported JSON is treated as plain data:
 only known fields are copied, ids are regenerated, and action settings must be text.
 
 ## AI assistance disclosure

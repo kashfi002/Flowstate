@@ -8,6 +8,7 @@ import ExecutionHistory from './components/ExecutionHistory.jsx';
 import TaskList from './components/TaskList.jsx';
 import TemplateGallery from './components/TemplateGallery.jsx';
 import AccountPage from './components/AccountPage.jsx';
+import AIGenerator from './components/AIGenerator.jsx';
 import {
   loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, duplicateWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
@@ -19,7 +20,7 @@ export default function App({ user, welcome, onDismissWelcome, onUserChange, onL
   const [workflows, setWorkflows] = useState(loadWorkflows);
   const [history, setHistory] = useState(loadHistory);
   const [tasks, setTasks] = useState(loadTasks);
-  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks | templates | account
+  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks | templates | ai | account
   const [draft, setDraft] = useState(null); // workflow handed to the builder
   const [draftSample, setDraftSample] = useState(null); // optional sample input for the builder (from a template)
   const [storageFailed, setStorageFailed] = useState(false);
@@ -64,6 +65,15 @@ export default function App({ user, welcome, onDismissWelcome, onUserChange, onL
     persist(upsertWorkflow(workflows, wf));
     setDraft(structuredClone(wf));
     setDraftSample({ ...template.sample });
+    setView('builder');
+  };
+
+  // AI Workflow Generator: `result` is { workflow, sample } from utils/aiWorkflow.js.
+  // Save and open persists it first; Edit before saving hands it to the builder as an unsaved draft.
+  const openGenerated = (result, saveFirst) => {
+    if (saveFirst) persist(upsertWorkflow(workflows, result.workflow));
+    setDraft(structuredClone(result.workflow));
+    setDraftSample({ ...result.sample });
     setView('builder');
   };
 
@@ -121,6 +131,7 @@ export default function App({ user, welcome, onDismissWelcome, onUserChange, onL
             onViewAll={() => setView('workflows')}
             onAddExample={addExample}
             onTemplates={() => setView('templates')}
+            onAI={() => setView('ai')}
           />
         )}
 
@@ -153,6 +164,14 @@ export default function App({ user, welcome, onDismissWelcome, onUserChange, onL
         )}
 
         {view === 'templates' && <TemplateGallery onUse={useTemplate} />}
+
+        {view === 'ai' && (
+          <AIGenerator
+            workflows={workflows}
+            onSave={(r) => openGenerated(r, true)}
+            onEditFirst={(r) => openGenerated(r, false)}
+          />
+        )}
 
         {view === 'tasks' && (
           <TaskList

@@ -1,4 +1,4 @@
-import { Plus, ChevronRight, LayoutTemplate } from 'lucide-react';
+import { Plus, ChevronRight, LayoutTemplate, Sparkles } from 'lucide-react';
 import { formatDate } from '../utils/format.js';
 
 function Stat({ label, value, tone }) {
@@ -16,7 +16,7 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-export default function Dashboard({ user, tasks = [], onTasks, workflows, history, onCreate, onEdit, onViewAll, onAddExample, onTemplates }) {
+export default function Dashboard({ user, tasks = [], onTasks, workflows, history, onCreate, onEdit, onViewAll, onAddExample, onTemplates, onAI }) {
   const succeeded = history.filter((h) => h.status === 'success').length;
   const failed = history.filter((h) => h.status === 'failed').length;
   const openTasks = tasks.filter((t) => !t.done);
@@ -33,10 +33,15 @@ export default function Dashboard({ user, tasks = [], onTasks, workflows, histor
           <p className="mt-1 text-muted">Build a process once, then run it whenever you need it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {onAI && (
+            <button className="btn-primary" onClick={onAI}>
+              <Sparkles size={16} aria-hidden="true" /> Generate with AI
+            </button>
+          )}
           <button className="btn-secondary" onClick={onTemplates}>
             <LayoutTemplate size={16} aria-hidden="true" /> Start from a template
           </button>
-          <button className="btn-primary" onClick={onCreate}>
+          <button className="btn-secondary" onClick={onCreate}>
             <Plus size={18} aria-hidden="true" /> Create new workflow
           </button>
         </div>
