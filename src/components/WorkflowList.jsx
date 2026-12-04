@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Plus, Pencil, Trash2, Download, Upload, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, Download, Upload, Copy, Search } from 'lucide-react';
 import { getActionMeta, getTriggerMeta } from '../constants.js';
 import { formatDate } from '../utils/format.js';
 import { exportWorkflowsJson, parseImportedWorkflows } from '../utils/storage.js';
@@ -13,7 +13,10 @@ function downloadJson(filename, text) {
   URL.revokeObjectURL(url);
 }
 
-export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, onDuplicate, onImport, onAddExample }) {
+export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, onDuplicate, onImport, onAddExample, onToggleEnabled }) {
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // all | enabled | disabled
+  const [sort, setSort] = useState('recent'); // recent | name | steps
   const [pendingDelete, setPendingDelete] = useState(null);
   const [importMsg, setImportMsg] = useState(null); // { type: 'ok' | 'error', text }
   const fileRef = useRef(null);
@@ -39,6 +42,16 @@ export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, on
       setImportMsg({ type: 'error', text: 'Could not read that file.' });
     }
   };
+
+  const q = query.trim().toLowerCase();
+  const shown = workflows
+    .filter((w) => statusFilter === 'all' || (statusFilter === 'enabled' ? w.enabled !== false : w.enabled === false))
+    .filter((w) => !q || `${w.name} ${w.description ?? ''}`.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      if (sort === 'steps') return b.actions.length - a.actions.length;
+      return (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+    });
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -83,8 +96,40 @@ export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, on
           <button className="btn-secondary mt-5" onClick={onAddExample}>Add example workflow</button>
         </div>
       ) : (
+        <>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[180px] flex-1 sm:max-w-xs">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <label htmlFor="wf-search" className="sr-only">Search workflows</label>
+            <input id="wf-search" className="field pl-9" placeholder="Search workflows" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <div role="group" aria-label="Filter workflows" className="flex gap-2">
+            {[['all', 'All'], ['enabled', 'Enabled'], ['disabled', 'Disabled']].map(([id, label]) => (
+              <button
+                key={id}
+                onClick={() => setStatusFilter(id)}
+                aria-pressed={statusFilter === id}
+                className={`rounded-full border px-3 py-1 text-sm font-semibold ${
+                  statusFilter === id ? 'border-flow bg-flow text-white' : 'border-line bg-white text-muted hover:text-ink'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div>
+            <label htmlFor="wf-sort" className="sr-only">Sort workflows</label>
+            <select id="wf-sort" className="field !w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="recent">Recently updated</option>
+              <option value="name">Name (A to Z)</option>
+              <option value="steps">Most steps</option>
+            </select>
+          </div>
+        </div>
+
+        {shown.length === 0 && <p className="card p-6 text-center text-muted">No workflows match your search.</p>}
         <ul className="space-y-3">
-          {workflows.map((w) => (
+          {shown.map((w) => (
             <li key={w.id} className="card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-display text-lg font-bold">
@@ -104,7 +149,17 @@ export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, on
                     : w.actions.map((a) => getActionMeta(a.type)?.label ?? a.type).join('  →  ')}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  role="switch"
+                  aria-checked={w.enabled !== false}
+                  aria-label={`${w.name} enabled`}
+                  onClick={() => onToggleEnabled(w.id)}
+                  title={w.enabled !== false ? 'Enabled: click to disable' : 'Disabled: click to enable'}
+                  className={`relative my-2 h-6 w-11 shrink-0 rounded-full transition-colors ${w.enabled !== false ? 'bg-flow' : 'bg-slate-400'}`}
+                >
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${w.enabled !== false ? 'left-[22px]' : 'left-0.5'}`} />
+                </button>
                 <button className="btn-secondary" onClick={() => onEdit(w.id)}>
                   <Pencil size={16} aria-hidden="true" /> Edit
                 </button>
@@ -135,6 +190,7 @@ export default function WorkflowList({ workflows, onCreate, onEdit, onDelete, on
             </li>
           ))}
         </ul>
+        </>
       )}
 
       {pendingDelete && (

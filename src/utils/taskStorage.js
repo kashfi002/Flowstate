@@ -2,14 +2,14 @@
 // puts a task object in the step output, and the app saves it here after
 // a run (same pattern as execution history).
 // Stored task: { id, title, description, done, createdAt, dueAt, completedAt, workflowId, workflowName }
-import { STORAGE_KEYS } from '../constants.js';
+import { STORAGE_KEYS, scopedKey } from '../constants.js';
 
 const isTask = (t) =>
   t && typeof t === 'object' && typeof t.id === 'string' && typeof t.title === 'string';
 
 export function loadTasks() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.tasks);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.tasks));
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter(isTask) : [];
   } catch {
@@ -20,7 +20,7 @@ export function loadTasks() {
 // Returns true on success, false if the browser refused the write.
 export function saveTasks(tasks) {
   try {
-    localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.tasks), JSON.stringify(tasks));
     return true;
   } catch {
     return false;
@@ -62,3 +62,29 @@ export const toggleTask = (tasks, id) =>
 export const removeTask = (tasks, id) => tasks.filter((t) => t.id !== id);
 
 export const clearCompletedTasks = (tasks) => tasks.filter((t) => !t.done);
+
+// A task added by hand from the My Tasks page (not from a workflow run).
+// Returns { task } or { error }.
+export function createManualTask({ title, description = '', dueAt = '' }) {
+  const cleanTitle = (title || '').trim();
+  if (!cleanTitle) return { error: 'Enter a task title.' };
+  let due = null;
+  if (dueAt) {
+    const d = new Date(dueAt);
+    if (Number.isNaN(d.getTime())) return { error: 'That due date could not be read.' };
+    due = d.toISOString();
+  }
+  return {
+    task: {
+      id: `task_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      title: cleanTitle,
+      description: (description || '').trim(),
+      done: false,
+      createdAt: new Date().toISOString(),
+      dueAt: due,
+      completedAt: null,
+      workflowId: '',
+      workflowName: '',
+    },
+  };
+}

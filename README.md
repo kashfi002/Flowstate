@@ -35,6 +35,18 @@ npm run build
 | Stretch: export/import JSON | **Export all**, per-workflow export, **Import JSON** on My Workflows |
 | Stretch: node canvas, conditional branches | Not built (form-based UI by design) |
 
+## Accounts (login and signup)
+- **Sign up** with name, email and password (8+ characters, a letter and a number, with a strength meter and show/hide). **Log in** with a "keep me signed in" option, **log out** from the sidebar (or the top bar on mobile).
+- Each account has its own workflows, tasks and run history (`flowstate.u.<id>.*` keys). The first account created adopts any workflows already saved in the browser before accounts existed.
+- **Account page**: edit name, change password, export all your data as JSON, delete the account (asks for the password).
+- Passwords are never stored: only a salted PBKDF2-SHA256 hash (Web Crypto). Five wrong attempts lock that email for 30 seconds.
+- **Honest limit:** there is no backend, so accounts exist only in this browser, there is no password reset, and this separates people on a shared computer rather than providing real server security.
+
+## New in this version
+- Login, signup, logout, account page (above); greeting and an **Open tasks** stat on the Dashboard.
+- **My Workflows**: search, Enabled/Disabled filter, sort, and an on/off switch per workflow.
+- **My Tasks**: add tasks by hand (with optional due date) and search tasks.
+
 ## Data model
 ```js
 Workflow { id, name, description, trigger, enabled, actions: [{ id, type, config }], createdAt, updatedAt }
@@ -49,13 +61,13 @@ workflow's ordered `actions` array (the order is the array order).
 
 ## Project layout
 ```
-src/components/  Sidebar, Dashboard, WorkflowList, WorkflowBuilder, ActionEditor,
+src/components/  AuthScreen, AccountPage, Sidebar, Dashboard, WorkflowList, WorkflowBuilder, ActionEditor,
                  SampleInput, ExecutionResults, ExecutionHistory, TaskList, TemplateGallery
 src/engine/      workflowEngine.js, actionHandlers.js, validator.js
-src/utils/       storage.js (workflows, import/export), templates.js, historyStorage.js, taskStorage.js, reminder.js, format.js
+src/utils/       auth.js (accounts), storage.js (workflows, import/export), templates.js, historyStorage.js, taskStorage.js, reminder.js, format.js
 src/templates.js starter templates (plain data)
 src/constants.js shared contract: storage keys, triggers, action types, sample records
-tests/           engine.test.mjs
+tests/           engine, tasks, templates, auth tests
 ```
 
 ## Simulated and unfinished features (honest list)
@@ -64,7 +76,7 @@ tests/           engine.test.mjs
 - **Templates:** six one-click starters (Creator: queue a video, Student: after-lecture note, Meeting follow-up, Grocery reminder, Blog post URL slug, Social post helper). *Use template* saves a new workflow (name made unique if needed), opens it in the builder and fills in sample input so you can press Run straight away. Reminder steps in templates get a fresh future time each time you use one.
 - **Reminders:** *Set reminder* picks a future date and time (with quick picks like "Friday 9 PM"). Put it before *Create task* and the task shows that due date on My Tasks, turning red when overdue. Nothing is actually scheduled, so no alert fires at that time.
 - **Simulated:** *Show notification* only produces an object in the step output; no real notification is sent. The "New sample record" trigger uses built-in demo records; nothing listens for real records.
-- **Not implemented:** Scheduled and Form submission triggers (shown as "Coming soon"), drag-and-drop canvas, conditional branches, accounts, backend or cloud sync.
+- **Not implemented:** Scheduled and Form submission triggers (shown as "Coming soon"), drag-and-drop canvas, conditional branches, backend or cloud sync, password reset.
 - Run history is kept per browser (max 200 runs).
 
 ## Safety and privacy

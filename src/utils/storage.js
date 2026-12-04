@@ -1,6 +1,6 @@
 // Workflow storage (Developer A). Shape follows SRS 4.1, plus an
 // optional `updatedAt` field used by the dashboard's "recent" list.
-import { STORAGE_KEYS } from '../constants.js';
+import { STORAGE_KEYS, scopedKey } from '../constants.js';
 
 const uid = (prefix) =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -31,7 +31,7 @@ const isValidWorkflow = (w) =>
 
 export function loadWorkflows() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.workflows);
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEYS.workflows));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter(isValidWorkflow) : [];
@@ -43,7 +43,7 @@ export function loadWorkflows() {
 // Returns true on success, false if the browser refused the write.
 export function saveWorkflows(workflows) {
   try {
-    localStorage.setItem(STORAGE_KEYS.workflows, JSON.stringify(workflows));
+    localStorage.setItem(scopedKey(STORAGE_KEYS.workflows), JSON.stringify(workflows));
     return true;
   } catch {
     return false;

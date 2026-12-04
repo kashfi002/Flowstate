@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import WorkflowList from './components/WorkflowList.jsx';
@@ -6,6 +7,7 @@ import WorkflowBuilder from './components/WorkflowBuilder.jsx';
 import ExecutionHistory from './components/ExecutionHistory.jsx';
 import TaskList from './components/TaskList.jsx';
 import TemplateGallery from './components/TemplateGallery.jsx';
+import AccountPage from './components/AccountPage.jsx';
 import {
   loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, duplicateWorkflow, createEmptyWorkflow, createExampleWorkflow,
 } from './utils/storage.js';
@@ -13,11 +15,11 @@ import { createWorkflowFromTemplate } from './utils/templates.js';
 import { loadTasks, saveTasks, tasksFromResult, addTasks, toggleTask, removeTask, clearCompletedTasks } from './utils/taskStorage.js';
 import { loadHistory, addExecutionRecord, clearHistory } from './utils/historyStorage.js';
 
-export default function App() {
+export default function App({ user, welcome, onDismissWelcome, onUserChange, onLogout }) {
   const [workflows, setWorkflows] = useState(loadWorkflows);
   const [history, setHistory] = useState(loadHistory);
   const [tasks, setTasks] = useState(loadTasks);
-  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks | templates
+  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history | tasks | templates | account
   const [draft, setDraft] = useState(null); // workflow handed to the builder
   const [draftSample, setDraftSample] = useState(null); // optional sample input for the builder (from a template)
   const [storageFailed, setStorageFailed] = useState(false);
@@ -86,8 +88,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar active={activeNav} onNavigate={handleNavigate} />
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-8 md:pb-10 md:pt-10">
+      <Sidebar active={activeNav} onNavigate={handleNavigate} user={user} onLogout={onLogout} />
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-20 sm:px-8 md:pb-10 md:pt-10">
         {storageFailed && (
           <div role="alert" className="mx-auto mb-4 max-w-4xl rounded-md border border-bad bg-bad-soft px-4 py-3 text-sm text-bad">
             Your browser blocked saving. Workflows will be lost when you close this tab. Check that
@@ -95,8 +97,23 @@ export default function App() {
           </div>
         )}
 
+        {welcome && (
+          <div role="status" className="mx-auto mb-4 flex max-w-4xl items-start justify-between gap-3 rounded-md bg-flow-soft px-4 py-3 text-sm text-flow-dark">
+            <p>
+              Welcome to FlowState, {user.name.split(' ')[0]}!
+              {welcome.adopted && ' The workflows you had saved in this browser were moved into your new account.'}
+            </p>
+            <button onClick={onDismissWelcome} aria-label="Dismiss" className="shrink-0 rounded p-0.5 hover:bg-white/60">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {view === 'dashboard' && (
           <Dashboard
+            user={user}
+            tasks={tasks}
+            onTasks={() => setView('tasks')}
             workflows={workflows}
             history={history}
             onCreate={openNew}
@@ -116,6 +133,10 @@ export default function App() {
             onDuplicate={handleDuplicate}
             onImport={importWorkflows}
             onAddExample={addExample}
+            onToggleEnabled={(id) => {
+              const wf = workflows.find((w) => w.id === id);
+              if (wf) persist(upsertWorkflow(workflows, { ...wf, enabled: wf.enabled === false }));
+            }}
           />
         )}
 
@@ -139,6 +160,19 @@ export default function App() {
             onToggle={(id) => persistTasks(toggleTask(tasks, id))}
             onDelete={(id) => persistTasks(removeTask(tasks, id))}
             onClearDone={() => persistTasks(clearCompletedTasks(tasks))}
+            onAdd={(task) => persistTasks(addTasks(tasks, [task]))}
+          />
+        )}
+
+        {view === 'account' && (
+          <AccountPage
+            user={user}
+            workflows={workflows}
+            history={history}
+            tasks={tasks}
+            onUserChange={onUserChange}
+            onLogout={onLogout}
+            onDeleted={onLogout}
           />
         )}
 

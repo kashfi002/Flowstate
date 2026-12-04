@@ -129,3 +129,14 @@ test('text actions chain together', () => {
   assert.equal(r.status, 'success');
   assert.equal(r.finalOutput.title, 'finish-the-report-work');
 });
+
+import { createManualTask } from '../src/utils/taskStorage.js';
+
+test('manual task needs a title and reads the due date', () => {
+  assert.ok(createManualTask({ title: '   ' }).error);
+  assert.ok(createManualTask({ title: 'x', dueAt: 'garbage' }).error);
+  const { task } = createManualTask({ title: ' Buy milk ', dueAt: '2030-01-02T09:00' });
+  assert.equal(task.title, 'Buy milk');
+  assert.equal(task.done, false);
+  assert.ok(task.dueAt.startsWith('2030-01-0'));
+});

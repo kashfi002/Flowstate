@@ -11,9 +11,16 @@ function Stat({ label, value, tone }) {
   );
 }
 
-export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll, onAddExample, onTemplates }) {
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+export default function Dashboard({ user, tasks = [], onTasks, workflows, history, onCreate, onEdit, onViewAll, onAddExample, onTemplates }) {
   const succeeded = history.filter((h) => h.status === 'success').length;
   const failed = history.filter((h) => h.status === 'failed').length;
+  const openTasks = tasks.filter((t) => !t.done);
+  const overdue = openTasks.filter((t) => t.dueAt && new Date(t.dueAt) < new Date()).length;
   const recent = [...workflows]
     .sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''))
     .slice(0, 5);
@@ -22,7 +29,7 @@ export default function Dashboard({ workflows, history, onCreate, onEdit, onView
     <div className="mx-auto max-w-4xl">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <h1 className="text-3xl font-bold">{user ? `${greeting()}, ${user.name.split(' ')[0]}` : 'Dashboard'}</h1>
           <p className="mt-1 text-muted">Build a process once, then run it whenever you need it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -39,7 +46,14 @@ export default function Dashboard({ workflows, history, onCreate, onEdit, onView
         <Stat label="Total workflows" value={workflows.length} />
         <Stat label="Successful runs" value={succeeded} tone="ok" />
         <Stat label="Failed runs" value={failed} tone={failed ? 'bad' : undefined} />
+        <Stat label={overdue ? `Open tasks (${overdue} overdue)` : 'Open tasks'} value={openTasks.length} tone={overdue ? 'bad' : undefined} />
       </section>
+
+      {openTasks.length > 0 && onTasks && (
+        <button onClick={onTasks} className="mb-8 text-sm font-semibold text-flow hover:underline">
+          View my {openTasks.length} open {openTasks.length === 1 ? 'task' : 'tasks'}
+        </button>
+      )}
 
       <section aria-labelledby="recent-heading">
         <div className="mb-3 flex items-center justify-between">

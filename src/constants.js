@@ -9,6 +9,19 @@ export const STORAGE_KEYS = {
   tasks: 'flowstate.tasks', // tasks created by the Create task action
 };
 
+export const AUTH_KEYS = {
+  users: 'flowstate.users', // all accounts (hashed passwords only)
+  session: 'flowstate.session', // who is signed in
+};
+
+// Each account gets its own copy of workflows, history and tasks.
+// After sign-in the app calls setActiveUser(id); storage modules then read and write
+// `flowstate.u.<id>.workflows` etc. With no active user the original keys are used.
+let activeUserId = null;
+export const setActiveUser = (id) => { activeUserId = id || null; };
+export const scopedKey = (key) =>
+  activeUserId ? key.replace(/^flowstate\./, `flowstate.u.${activeUserId}.`) : key;
+
 export const TRIGGERS = [
   {
     id: 'manual',
