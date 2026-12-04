@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import Sidebar from './components/Sidebar.jsx';
+import Dashboard from './components/Dashboard.jsx';
+import WorkflowList from './components/WorkflowList.jsx';
+import WorkflowBuilder from './components/WorkflowBuilder.jsx';
+import ExecutionHistory from './components/ExecutionHistory.jsx';
+import {
+  loadWorkflows, saveWorkflows, upsertWorkflow, removeWorkflow, createEmptyWorkflow,
+} from './utils/storage.js';
+import { loadHistory, addExecutionRecord, clearHistory } from './utils/historyStorage.js';
+
+export default function App() {
+  const [workflows, setWorkflows] = useState(loadWorkflows);
+  const [history, setHistory] = useState(loadHistory);
+  const [view, setView] = useState('dashboard'); // dashboard | workflows | builder | history
+  const [draft, setDraft] = useState(null); // workflow handed to the builder
+  const [storageFailed, setStorageFailed] = useState(false);
+
+  const persist = (next) => {
+    setWorkflows(next);
+    setStorageFailed(!saveWorkflows(next));
+  };
+
+  const openNew = () => { setDraft(createEmptyWorkflow()); setView('builder'); };
+  const openEdit = (id) => {
+    const wf = workflows.find((w) => w.id === id);
+    if (!wf) return;
+    setDraft(structuredClone(wf));
+    setView('builder');
+  };
+
+  const handleNavigate = (id) => {
+    if (id === 'create') openNew();
+    else setView(id);
+  };
+
+  const isNewDraft = view === 'builder' && draft && !workflows.some((w) => w.id === draft.id);
+  const activeNav = view === 'builder' ? (isNewDraft ? 'create' : 'workflows') : view;
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar active={activeNav} onNavigate={handleNavigate} />
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-8 md:pb-10 md:pt-10">
+        {storageFailed && (
+          <div role="alert" className="mx-auto mb-4 max-w-4xl rounded-md border border-bad bg-bad-soft px-4 py-3 text-sm text-bad">
+            Your browser blocked saving. Workflows will be lost when you close this tab. Check that
+            storage is allowed for this site (private browsing can block it).
+          </div>
+        )}
+
+        {view === 'dashboard' && (
+          <Dashboard
+            workflows={workflows}
+            history={history}
+            onCreate={openNew}
+            onEdit={openEdit}
+            onViewAll={() => setView('workflows')}
+          />
+        )}
+
+        {view === 'workflows' && (
+          <WorkflowList
+            workflows={workflows}
+            onCreate={openNew}
+            onEdit={openEdit}
+            onDelete={(id) => persist(removeWorkflow(workflows, id))}
+          />
+        )}
+
+        {view === 'builder' && draft && (
+          <WorkflowBuilder
+            key={draft.id}
+            initial={draft}
+            workflows={workflows}
+            onSave={(wf) => persist(upsertWorkflow(workflows, wf))}
+            onRunComplete={(wf, result) => setHistory(addExecutionRecord(wf, result))}
+            onBack={() => setView('workflows')}
+          />
+        )}
+
+        {view === 'history' && (
+          <ExecutionHistory history={history} onClear={() => setHistory(clearHistory())} />
+        )}
+      </main>
+    </div>
+  );
+}

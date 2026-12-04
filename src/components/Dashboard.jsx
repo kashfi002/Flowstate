@@ -1,0 +1,83 @@
+import { Plus, ChevronRight } from 'lucide-react';
+import { formatDate } from '../utils/format.js';
+
+function Stat({ label, value, tone }) {
+  const color = tone === 'ok' ? 'text-ok' : tone === 'bad' ? 'text-bad' : 'text-ink';
+  return (
+    <div className="flex-1 px-5 py-4">
+      <div className={`font-display text-4xl font-bold ${color}`}>{value}</div>
+      <div className="mt-1 text-sm text-muted">{label}</div>
+    </div>
+  );
+}
+
+export default function Dashboard({ workflows, history, onCreate, onEdit, onViewAll }) {
+  const succeeded = history.filter((h) => h.status === 'success').length;
+  const failed = history.filter((h) => h.status === 'failed').length;
+  const recent = [...workflows]
+    .sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''))
+    .slice(0, 5);
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <p className="mt-1 text-muted">Build a process once, then run it whenever you need it.</p>
+        </div>
+        <button className="btn-primary" onClick={onCreate}>
+          <Plus size={18} aria-hidden="true" /> Create new workflow
+        </button>
+      </div>
+
+      <section aria-label="Totals" className="card mb-8 flex flex-col divide-y divide-line sm:flex-row sm:divide-x sm:divide-y-0">
+        <Stat label="Total workflows" value={workflows.length} />
+        <Stat label="Successful runs" value={succeeded} tone="ok" />
+        <Stat label="Failed runs" value={failed} tone={failed ? 'bad' : undefined} />
+      </section>
+
+      <section aria-labelledby="recent-heading">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="recent-heading" className="text-xl font-bold">Recent workflows</h2>
+          {workflows.length > 0 && (
+            <button className="text-sm font-semibold text-flow hover:underline" onClick={onViewAll}>
+              View all workflows
+            </button>
+          )}
+        </div>
+
+        {recent.length === 0 ? (
+          <div className="card px-6 py-10 text-center">
+            <p className="font-display text-lg font-bold">No workflows yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-muted">
+              Create one to pick a trigger, chain a few actions, and try it with sample input.
+            </p>
+            <button className="btn-primary mt-5" onClick={onCreate}>
+              <Plus size={18} aria-hidden="true" /> Create your first workflow
+            </button>
+          </div>
+        ) : (
+          <ul className="card divide-y divide-line">
+            {recent.map((w) => (
+              <li key={w.id}>
+                <button
+                  onClick={() => onEdit(w.id)}
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-paper"
+                >
+                  <span>
+                    <span className="block font-semibold">{w.name}</span>
+                    <span className="block text-sm text-muted">
+                      {w.actions.length} {w.actions.length === 1 ? 'action' : 'actions'} · updated{' '}
+                      {formatDate(w.updatedAt || w.createdAt)}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="text-muted" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
